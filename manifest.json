@@ -1,0 +1,20 @@
+{
+  "name": "MojniSathi - GPS Land Measurement",
+  "short_name": "MojniSathi",
+  "description": "Bilingual (Marathi & English) GPS land measurement, 7/12 Hector-Are converter, and PDF report app.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0f766e",
+  "lang": "mr",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
