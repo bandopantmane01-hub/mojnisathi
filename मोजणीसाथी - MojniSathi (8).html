@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>मोजणीसाथी - MojniSathi</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --gold: #d97706;
+      --gold-soft: #fef3c7;
+      --blue: #0284c7;
+      --blue-soft: #e0f2fe;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+      background: #ffffff; color: var(--text); overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%; max-width: 580px; margin: 0 auto;
+      padding: 10px 10px 68px; display: flex; flex-direction: column; gap: 10px;
+      background: #ffffff;
+    }
+
+    .header {
+      background: #ffffff; border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .brand { display: flex; flex-direction: column; gap: 2px; }
+    .brand-title { font-size: 18px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px; }
+    .brand-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .lang-btn {
+      border: 1px solid var(--border); background: #f1f5f9; color: #0f172a;
+      border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+
+    .tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      background: #f1f5f9; border: 1px solid var(--border); border-radius: 14px; padding: 5px;
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted); border-radius: 10px;
+      padding: 9px 4px; font-size: 11px; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.15;
+    }
+    .tab-btn .ti { font-size: 16px; }
+    .tab-btn.active { background: var(--green); color: #ffffff; box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35); }
+
+    .panel { display: none; flex-direction: column; gap: 10px; }
+    .panel.active { display: flex; }
+
+    .card {
+      background: #ffffff; border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .card-title {
+      font-size: 14px; font-weight: 800; margin-bottom: 8px; color: #0f172a;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+
+    .gat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 3px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .field input, .field select {
+      width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid #cbd5e1;
+      background: #ffffff; color: #0f172a; font-size: 14px; font-weight: 700; outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15); }
+
+    .bhu-note {
+      margin-top: 7px; font-size: 11px; color: #334155; background: var(--blue-soft);
+      border: 1px solid #bae6fd; border-radius: 10px; padding: 7px 9px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .bhu-link { color: #0369a1; font-weight: 800; text-decoration: underline; white-space: nowrap; }
+
+    #map {
+      width: 100%; height: 320px; border-radius: 12px; overflow: hidden;
+      background: #e2e8f0; border: 1px solid var(--border); z-index: 1;
+    }
+
+    .gps-status {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-top: 8px; padding: 7px 10px; border-radius: 10px; background: #f8fafc;
+      border: 1px solid var(--border); font-size: 12px; font-weight: 700; color: #0f172a;
+    }
+    .gps-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; margin-right: 6px; }
+    .gps-dot.live { background: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.25); }
+
+    .map-toolbar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-top: 8px; }
+    .btn-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 7px; }
+
+    .btn {
+      border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; border-radius: 10px;
+      padding: 9px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px; text-align: center;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: var(--green); color: #ffffff; border-color: var(--green); }
+    .btn.walk-on { background: var(--red); color: #ffffff; border-color: var(--red); }
+    .btn.gold { background: var(--gold); color: #ffffff; border-color: var(--gold); }
+    .btn.blue { background: var(--blue); color: #ffffff; border-color: var(--blue); }
+    .btn.danger { color: var(--red); border-color: #fca5a5; background: #fef2f2; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi-lead {
+      grid-column: 1 / -1; background: var(--green-soft); border: 1px solid #86efac;
+      border-radius: 12px; padding: 12px; text-align: center;
+    }
+    .kpi-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 11px; padding: 9px 10px; }
+    .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 18px; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .kpi-lead .kpi-val { font-size: 23px; color: #15803d; }
+
+    .edge-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .edge-chip {
+      font-size: 11px; font-weight: 700; background: var(--gold-soft);
+      border: 1px solid #fcd34d; padding: 3px 8px; border-radius: 99px; color: #92400e;
+    }
+
+    .disclaimer {
+      font-size: 11px; color: #78350f; background: var(--gold-soft);
+      border: 1px solid #fcd34d; border-radius: 12px; padding: 9px 11px; line-height: 1.45;
+    }
+
+    .vertex-pin {
+      width: 24px; height: 24px; border-radius: 50%; background: #f59e0b; color: #0f172a;
+      border: 2px solid #0f172a; font-size: 12px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
+    .vertex-pin-start-ready {
+      background: #16a34a; color: #ffffff; border: 2px solid #ffffff;
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.35), 0 2px 8px rgba(0,0,0,0.45);
+      animation: pinPulse 1.4s infinite;
+      cursor: pointer;
+    }
+    @keyframes pinPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.45), 0 2px 8px rgba(0,0,0,0.45); }
+      50% { box-shadow: 0 0 0 9px rgba(22, 163, 74, 0.12), 0 2px 8px rgba(0,0,0,0.45); }
+    }
+    .finish-poly-btn {
+      display: none; width: 100%; margin-top: 8px; padding: 10px 12px;
+      border-radius: 12px; border: 1.5px solid #15803d;
+      background: #dcfce7; color: #14532d; font-size: 13px; font-weight: 800;
+      cursor: pointer; text-align: center;
+    }
+    .finish-poly-btn.show { display: block; }
+    .poly-status-pill {
+      display: none; margin-top: 8px; padding: 6px 10px; border-radius: 10px;
+      background: #fef3c7; border: 1px solid #fcd34d; color: #92400e;
+      font-size: 11px; font-weight: 700; text-align: center;
+    }
+    .poly-status-pill.show { display: block; }
+
+    .pdf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
+    .ad-banner {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 50px; background: #ffffff;
+      border-top: 1px dashed #0284c7; display: flex; align-items: center; justify-content: center;
+      gap: 8px; font-size: 11px; font-weight: 700; color: var(--muted); z-index: 900;
+    }
+    .ad-pill { font-size: 10px; font-weight: 800; background: #fbbf24; color: #0f172a; padding: 1px 6px; border-radius: 4px; }
+
+    .overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      width: 100%; max-width: 420px; max-height: 90dvh; overflow-y: auto;
+      background: #ffffff; color: #0f172a; border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+    .m-title { font-size: 18px; font-weight: 800; margin-bottom: 6px; text-align: center; }
+    .m-desc { font-size: 13px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; text-align: center; }
+
+    .pdf-sheet {
+      border: 2px solid #0f172a; border-radius: 10px; padding: 12px;
+      background: #ffffff; color: #0f172a; font-size: 12px; margin-bottom: 12px;
+    }
+    .pdf-head { text-align: center; border-bottom: 1px solid #cbd5e1; padding-bottom: 7px; margin-bottom: 8px; }
+    .pdf-table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+    .pdf-table td, .pdf-table th { border: 1px solid #cbd5e1; padding: 5px 6px; text-align: left; font-size: 11px; }
+    .pdf-table th { background: #f1f5f9; }
+
+    .toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #ffffff; padding: 8px 14px; border-radius: 99px;
+      font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease; z-index: 1200; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+
+    #print-root { display: none; }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      html, body {
+        background: #ffffff !important; color: #000000 !important;
+        height: auto !important; width: 100% !important;
+        overflow: visible !important; margin: 0 !important; padding: 0 !important;
+        -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+      }
+      body > *:not(#print-root) { display: none !important; }
+      #print-root {
+        display: block !important; position: static !important;
+        width: 100% !important; background: #ffffff !important; color: #000000 !important;
+        padding: 14px !important; border: 2px solid #0f172a !important;
+        font-family: "Noto Sans Devanagari", Arial, sans-serif !important;
+        page-break-inside: avoid !important; break-inside: avoid !important;
+      }
+      #print-root * {
+        color: #000000 !important; visibility: visible !important;
+        opacity: 1 !important; box-shadow: none !important;
+      }
+      #print-root table { width: 100% !important; border-collapse: collapse !important; margin: 10px 0 !important; }
+      #print-root td, #print-root th { border: 1px solid #334155 !important; padding: 7px 8px !important; text-align: left !important; font-size: 13px !important; }
+      #print-root th { background: #e2e8f0 !important; font-weight: 700 !important; }
+    }
+    .hist-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; max-height: 280px; overflow-y: auto; }
+    .hist-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 9px 10px;
+      background: #f8fafc; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .hist-info { min-width: 0; flex: 1; }
+    .hist-name { font-size: 13px; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hist-meta { font-size: 11px; color: #475569; margin-top: 2px; line-height: 1.35; }
+    .hist-actions { display: flex; gap: 5px; flex-shrink: 0; }
+    .hist-empty { font-size: 12px; color: #64748b; text-align: center; padding: 12px 6px; border: 1px dashed #cbd5e1; border-radius: 10px; margin-top: 10px; }
+    .hist-backup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  </style>
+  <meta name="description" content="मोफत जमीन मोजणी ॲप — उपग्रह नकाशा, पॉईंट-टू-पॉईंट GPS मोजणी, आवाज सूचना, ७/१२ हेक्टर-आर रूपांतरण व PDF रिपोर्ट.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="MojniSathi (मोजणीसाथी) — GPS जमीन मोजणी">
+  <meta property="og:description" content="उपग्रह नकाशा, लाईव्ह GPS चालत मोजणी, आवाज सूचना, ७/१२ हेक्टर-आर रूपांतरण आणि एक-पानी PDF रिपोर्ट.">
+  <meta property="og:url" content="https://bandopantmane01-hub.github.io/mojnisathi/">
+  <meta property="og:image" content="https://bandopantmane01-hub.github.io/mojnisathi/preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MojniSathi (मोजणीसाथी) — GPS जमीन मोजणी">
+  <meta name="twitter:description" content="उपग्रह नकाशा, लाईव्ह GPS चालत मोजणी, आवाज सूचना आणि PDF रिपोर्ट.">
+  <meta name="twitter:image" content="https://bandopantmane01-hub.github.io/mojnisathi/preview.jpg">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-title">🗺 <span id="t-brand">मोजणीसाथी</span></div>
+        <div class="brand-sub" id="t-sub">लाईव्ह GPS मोजणी • ७/१२ • PDF रिपोर्ट</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button id="btn-share-app" class="lang-btn" type="button" style="background:#dcfce7;border-color:#86efac;color:#15803d;white-space:nowrap;flex-shrink:0;padding:7px 10px;">📤 शेअर</button>
+        <button id="btn-lang" class="lang-btn" type="button" style="white-space:nowrap;flex-shrink:0;padding:7px 10px;">EN</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" type="button" data-tab="map">
+        <span class="ti">🛰</span><span id="tab-lbl-map">GPS/नकाशा</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="survey">
+        <span class="ti">📐</span><span id="tab-lbl-survey">४-बाजू</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="convert">
+        <span class="ti">⇄</span><span id="tab-lbl-convert">७/१२</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="cost">
+        <span class="ti">₹</span><span id="tab-lbl-cost">किंमत/PDF</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1 -->
+    <section id="panel-map" class="panel active">
+      <div class="card">
+        <div class="card-title">
+          <span id="t-gat-title">जमीन / गट नंबर माहिती</span>
+          <button id="btn-auto-village" class="btn blue" type="button" style="padding:5px 9px;font-size:11px;white-space:nowrap;flex-shrink:0;">गाव आपोआप शोधा</button>
+        </div>
+        <div class="gat-grid">
+          <div class="field">
+            <label for="in-village" id="t-lbl-village">गाव</label>
+            <input id="in-village" type="text" placeholder="उदा. तवशी">
+          </div>
+          <div class="field">
+            <label for="in-taluka" id="t-lbl-taluka">तालुका</label>
+            <input id="in-taluka" type="text" placeholder="उदा. पंढरपूर">
+          </div>
+          <div class="field">
+            <label for="in-district" id="t-lbl-district">जिल्हा</label>
+            <input id="in-district" type="text" placeholder="उदा. सोलापूर">
+          </div>
+          <div class="field">
+            <label for="in-gat" id="t-lbl-gat">गट / सर्व्हे नंबर</label>
+            <input id="in-gat" type="text" placeholder="उदा. 142/1">
+          </div>
+          <div class="field full">
+            <label for="in-owner" id="t-lbl-owner">शेतकरी / मालकाचे नाव</label>
+            <input id="in-owner" type="text" placeholder="नाव टाका">
+          </div>
+        </div>
+        <div class="bhu-note">
+          <span id="t-bhu-note">टीप: अधिकृत शासकीय गट नंबर महाभूमी पोर्टलवरच असतो (आपोआप खाजगी API मध्ये उपलब्ध नाही).</span>
+          <a id="t-bhu-link" class="bhu-link" href="https://mahabhunakasha.mahabhumi.gov.in/" target="_blank" rel="noopener noreferrer">महाभूमी भू-नकाशा ↗</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="t-map-title">सॅटेलाईट नकाशा व लाईव्ह GPS मोजणी</span>
+          <button id="btn-layer" class="btn" type="button" style="padding:5px 9px;font-size:11px;white-space:nowrap;flex-shrink:0;">स्ट्रीट मॅप</button>
+        </div>
+        <div id="map"></div>
+
+        <div class="gps-status">
+          <span><span id="gps-dot" class="gps-dot"></span><span id="gps-state-txt">GPS तयार आहे</span></span>
+          <span style="display:flex;align-items:center;gap:6px;">
+            <span id="gps-acc-txt">अचूकता: --</span>
+            <button id="btn-voice-toggle" type="button" title="Voice guide" style="border:1px solid #86efac;background:#dcfce7;color:#15803d;border-radius:8px;padding:3px 7px;font-size:12px;font-weight:700;cursor:pointer;">🔊</button>
+          </span>
+        </div>
+
+        <div class="map-toolbar">
+          <button id="btn-walk-toggle" class="btn primary" type="button">🚶 चालत GPS मोजणी सुरू</button>
+          <button id="btn-add-gps-pt" class="btn blue" type="button">➕ येथे GPS पॉईंट</button>
+        </div>
+        <div class="btn-row-4">
+          <button id="btn-my-gps" class="btn" type="button">📍 लोकेशन</button>
+          <button id="btn-undo-pt" class="btn" type="button">↩ मागे</button>
+          <button id="btn-demo-farm" class="btn" type="button">★ नमुना</button>
+          <button id="btn-clear-pt" class="btn danger" type="button">✕ साफ</button>
+        </div>
+        <button id="btn-finish-poly" class="finish-poly-btn" type="button">🏁 पॉईंट 1 वर मोजणी पूर्ण करा</button>
+        <div id="poly-status-pill" class="poly-status-pill"></div>
+        <div id="edge-list" class="edge-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi-lead">
+            <div class="kpi-lbl" id="t-res-hr">७/१२ फॉरमॅट (हेक्टर - आर)</div>
+            <div class="kpi-val" id="out-hr">0 हे. 00.00 आर</div>
+          </div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-res-acre">एकर (Acres)</div><div class="kpi-val" id="out-acre">0.00</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-res-guntha">गुंठा (Guntha)</div><div class="kpi-val" id="out-guntha">0.00</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-res-sqft">चौरस फूट (Sq.Ft)</div><div class="kpi-val" id="out-sqft">0</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-res-sqm">चौरस मीटर (Sq.M)</div><div class="kpi-val" id="out-sqm">0</div></div>
+          <div class="kpi-box" style="grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;">
+            <span class="kpi-lbl" id="t-res-perim">एकूण परिघ (कुंपण लांबी)</span>
+            <span class="kpi-val" style="font-size:15px;color:#0284c7;" id="out-perim">0 मी. (0 फूट)</span>
+          </div>
+        </div>
+        <div class="pdf-row">
+          <button id="btn-open-pdf" class="btn primary" type="button">📄 PDF रिपोर्ट तयार करा</button>
+          <button id="btn-share-wa" class="btn gold" type="button">📲 WhatsApp शेअर</button>
+        </div>
+      </div>
+
+      <div class="card" id="history-card">
+        <div class="card-title">
+          <span id="t-hist-title">📚 जुन्या मोजण्या (History)</span>
+          <span id="hist-count" style="font-size:11px;font-weight:700;color:#15803d;background:#dcfce7;padding:2px 8px;border-radius:99px;">0</span>
+        </div>
+        <button id="btn-save-history" class="btn primary" type="button" style="width:100%;">💾 ही मोजणी कायम सेव्ह करा</button>
+        <div id="hist-list" class="hist-list"></div>
+        <div class="hist-backup-row">
+          <button id="btn-backup-export" class="btn" type="button">⬇️ बॅकअप सेव्ह</button>
+          <button id="btn-backup-import" class="btn" type="button">⬆️ बॅकअप रिस्टोअर</button>
+        </div>
+        <input id="input-backup-file" type="file" accept=".json,application/json" style="display:none;" />
+        <div id="t-hist-note" style="font-size:10.5px;color:#64748b;margin-top:8px;line-height:1.35;">
+          लॉगिनशिवाय सर्व मोजण्या फोनमध्ये सेव्ह राहतात. ॲप डिलीट करायच्या आधी 'बॅकअप सेव्ह' फाईल Google Drive किंवा व्हॉट्सॲपवर ठेवा.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="panel-survey" class="panel">
+      <div class="card">
+        <div class="card-title"><span id="t-survey-title">४ बाजू व कर्ण मोजणी (त्रिकोण पद्धत)</span></div>
+        <div class="gat-grid">
+          <div class="field full">
+            <label for="sv-unit" id="t-sv-unit">मोजणीचे एकक</label>
+            <select id="sv-unit">
+              <option value="ft">फूट (Feet)</option>
+              <option value="m">मीटर (Meter)</option>
+            </select>
+          </div>
+          <div class="field"><label for="sv-n" id="t-sv-n">उत्तर बाजू (North)</label><input id="sv-n" type="number" step="0.01" placeholder="उदा. 120" inputmode="decimal"></div>
+          <div class="field"><label for="sv-s" id="t-sv-s">दक्षिण बाजू (South)</label><input id="sv-s" type="number" step="0.01" placeholder="उदा. 110" inputmode="decimal"></div>
+          <div class="field"><label for="sv-e" id="t-sv-e">पूर्व बाजू (East)</label><input id="sv-e" type="number" step="0.01" placeholder="उदा. 90" inputmode="decimal"></div>
+          <div class="field"><label for="sv-w" id="t-sv-w">पश्चिम बाजू (West)</label><input id="sv-w" type="number" step="0.01" placeholder="उदा. 96" inputmode="decimal"></div>
+          <div class="field full"><label for="sv-diag" id="t-sv-diag">तिरपी बाजू / कर्ण (अचूक त्रिकोण मोजणीसाठी)</label><input id="sv-diag" type="number" step="0.01" placeholder="उदा. 148" inputmode="decimal"></div>
+        </div>
+        <button id="btn-calc-survey" class="btn primary" type="button" style="width:100%;margin-top:10px;padding:10px;">क्षेत्रफळ काढा</button>
+      </div>
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi-lead"><div class="kpi-lbl" id="t-sv-method">पद्धत: सरासरी (कर्ण टाकल्यास अचूक त्रिकोण पद्धत)</div><div class="kpi-val" id="sv-out-hr">0 हे. 09.94 आर</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-sv-lbl-guntha">गुंठा</div><div class="kpi-val" id="sv-out-guntha">9.82</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-sv-lbl-acre">एकर</div><div class="kpi-val" id="sv-out-acre">0.25</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-sv-lbl-sqft">चौरस फूट</div><div class="kpi-val" id="sv-out-sqft">10,695</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-sv-lbl-perim">परिघ</div><div class="kpi-val" id="sv-out-perim">416 फूट</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="panel-convert" class="panel">
+      <div class="card">
+        <div class="card-title"><span id="t-conv-title">७/१२ क्षेत्रफळ रूपांतरण</span></div>
+        <div class="gat-grid">
+          <div class="field"><label for="cv-val" id="t-cv-val">मूल्य टाका</label><input id="cv-val" type="number" step="0.01" placeholder="उदा. 1" inputmode="decimal"></div>
+          <div class="field">
+            <label for="cv-unit" id="t-cv-unit">एकक निवडा</label>
+            <select id="cv-unit">
+              <option value="acre">एकर (Acre)</option>
+              <option value="guntha" selected>गुंठा (Guntha)</option>
+              <option value="are">आर (Are / R)</option>
+              <option value="hectare">हेक्टर (Hectare)</option>
+              <option value="sqft">चौरस फूट (Sq.Ft)</option>
+              <option value="sqm">चौरस मीटर (Sq.M)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi-lead"><div class="kpi-lbl" id="t-cv-lbl-hr">७/१२ फॉरमॅट (हेक्टर - आर)</div><div class="kpi-val" id="cv-hr">0 हे. 01.01 आर</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-cv-lbl-acre">एकर</div><div class="kpi-val" id="cv-acre">0.025</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-cv-lbl-guntha">गुंठा</div><div class="kpi-val" id="cv-guntha">1.00</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-cv-lbl-sqft">चौरस फूट</div><div class="kpi-val" id="cv-sqft">1,089</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-cv-lbl-sqm">चौरस मीटर</div><div class="kpi-val" id="cv-sqm">101.17</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4 -->
+    <section id="panel-cost" class="panel">
+      <div class="card">
+        <div class="card-title"><span id="t-cost-title">जमिनीची किंमत व तार कुंपण खर्च</span></div>
+        <div class="gat-grid">
+          <div class="field"><label for="cs-guntha" id="t-cs-guntha">क्षेत्रफळ (गुंठे)</label><input id="cs-guntha" type="number" step="0.01" placeholder="उदा. 48" inputmode="decimal"></div>
+          <div class="field"><label for="cs-rate" id="t-cs-rate">भाव (₹ प्रति गुंठा)</label><input id="cs-rate" type="number" step="100" placeholder="उदा. 50000" inputmode="decimal"></div>
+          <div class="field"><label for="cs-perim" id="t-cs-perim">एकूण परिघ (फूट)</label><input id="cs-perim" type="number" step="1" placeholder="उदा. 900" inputmode="decimal"></div>
+          <div class="field"><label for="cs-space" id="t-cs-space">खांबातील अंतर (फूट)</label><input id="cs-space" type="number" step="1" placeholder="उदा. 10" inputmode="decimal"></div>
+          <div class="field"><label for="cs-rows" id="t-cs-rows">तारेचे पदर (ओळी)</label><input id="cs-rows" type="number" step="1" placeholder="उदा. 5" inputmode="decimal"></div>
+          <div class="field"><label for="cs-pole-rate" id="t-cs-pole-rate">खांब दर (₹ प्रति नग)</label><input id="cs-pole-rate" type="number" step="10" placeholder="उदा. 250" inputmode="decimal"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi-lead"><div class="kpi-lbl" id="t-cs-lbl-price">अंदाजित एकूण जमीन किंमत</div><div class="kpi-val" id="cs-out-price">₹24,00,000</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-cs-lbl-poles">लागणारे खांब</div><div class="kpi-val" id="cs-out-poles">90 नग</div></div>
+          <div class="kpi-box"><div class="kpi-lbl" id="t-cs-lbl-wire">एकूण तार लांबी</div><div class="kpi-val" id="cs-out-wire">4,500 फूट</div></div>
+          <div class="kpi-box" style="grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;">
+            <span class="kpi-lbl" id="t-cs-lbl-pole-cost">अंदाजित खांब खर्च</span>
+            <span class="kpi-val" style="color:#d97706;" id="cs-out-pole-cost">₹22,500</span>
+          </div>
+        </div>
+        <button id="btn-open-pdf-2" class="btn primary" type="button" style="width:100%;margin-top:10px;padding:11px;">📄 पूर्ण PDF मोजणी रिपोर्ट उघडा</button>
+      </div>
+    </section>
+
+    <div class="disclaimer" id="t-disclaimer">
+      <strong>कायदेशीर सूचना:</strong> हे ॲप ऑनलाईन सॅटेलाईट नकाशा आणि अचूक GPS/गणितीय सूत्रांवर आधारित अंदाजित मोजणीसाठी आहे. खरेदी-विक्री किंवा न्यायालयीन कामासाठी फक्त महाराष्ट्र शासनाच्या अधिकृत <strong>भूमि अभिलेख (Mahabhumi)</strong> मोजणीचाच आधार घ्यावा.
+    </div>
+  </div>
+
+  <!-- Live AdMob banner handled natively by Android wrapper -->
+
+  <!-- PDF Modal -->
+  <div id="pdf-modal" class="overlay" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="m-title" id="t-pdf-modal-title">📄 मोजणीसाथी PDF रिपोर्ट</div>
+      <div id="pdf-sheet" class="pdf-sheet"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button id="btn-print-pdf" class="btn primary" type="button">🖨 PDF सेव्ह / प्रिंट</button>
+        <button id="btn-dl-report" class="btn blue" type="button">🖼 फोटो सेव्ह (PNG)</button>
+      </div>
+      <button id="btn-close-pdf" class="btn" type="button" style="width:100%;margin-top:8px;">बंद करा</button>
+    </div>
+  </div>
+
+  <!-- Ad Demo Modal -->
+  <div id="ad-modal" class="overlay" role="dialog" aria-modal="true">
+    <div class="modal" style="text-align:center;">
+      <div style="font-size:38px;margin-bottom:6px;">📺</div>
+      <div class="m-title" id="t-ad-title">Rewarded जाहिरात (डेमो)</div>
+      <div class="m-desc" id="t-ad-desc">जाहिरात पूर्ण झाल्यावर PDF रिपोर्ट तयार होईल.</div>
+      <button id="btn-ad-done" class="btn primary" type="button" style="width:100%;padding:11px;" disabled>3 सेकंद थांबा...</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    (function() {
+      const SQFT_PER_SQM = 10.7639104;
+      const SQM_PER_GUNTHA = 101.17141056;
+      const SQM_PER_ARE = 100;
+      const SQM_PER_ACRE = 4046.8564224;
+      const FT_PER_M = 3.2808399;
+
+      let lang = "mr";
+      let lastAcc = null;
+      const fmtNum = (n, d = 2) => Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: d });
+      const fmtInt = (n) => Math.round(Number(n || 0)).toLocaleString("en-IN");
+      const fmtINR = (n) => "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
+
+      const I18N = {
+        mr: {
+          brand: "मोजणीसाथी",
+          sub: "लाईव्ह GPS मोजणी • ७/१२ • PDF रिपोर्ट",
+          langBtn: "EN",
+          tMap: "GPS/नकाशा", tSurvey: "४-बाजू", tConv: "७/१२", tCost: "किंमत/PDF",
+          gatTitle: "जमीन / गट नंबर माहिती",
+          autoVillageBtn: "गाव आपोआप शोधा",
+          lblVillage: "गाव (Village)", phVillage: "आपोआप येईल",
+          lblTaluka: "तालुका", phTaluka: "उदा. पंढरपूर",
+          lblDistrict: "जिल्हा", phDistrict: "उदा. सोलापूर",
+          lblGat: "गट / सर्व्हे नंबर", phGat: "उदा. 142/1",
+          lblOwner: "शेतकरी / मालकाचे नाव", phOwner: "नाव टाका",
+          bhuNote: "टीप: अधिकृत शासकीय गट नंबर महाभूमी पोर्टलवरच असतो (आपोआप खाजगी API मध्ये उपलब्ध नाही).",
+          bhuLink: "महाभूमी भू-नकाशा ↗",
+          mapTitle: "सॅटेलाईट नकाशा व लाईव्ह GPS मोजणी",
+          street: "स्ट्रीट मॅप", sat: "सॅटेलाईट",
+          gpsReady: "GPS तयार आहे", gpsLive: "लाईव्ह GPS चालू आहे...",
+          accPrefix: "अचूकता", mUnit: "मी.", ftUnit: "फूट", pcsUnit: "नग",
+          walkStart: "🚶 चालत GPS मोजणी सुरू", walkStop: "⏹ चालत मोजणी थांबवा",
+          addGps: "➕ येथे GPS पॉईंट", myGps: "📍 लोकेशन", undo: "↩ मागे", demo: "★ नमुना", clear: "✕ साफ",
+          resHR: "७/१२ फॉरमॅट (हेक्टर - आर)", resAcre: "एकर (Acres)", resGuntha: "गुंठा (Guntha)",
+          resSqft: "चौरस फूट (Sq.Ft)", resSqm: "चौरस मीटर (Sq.M)", resPerim: "एकूण परिघ (कुंपण लांबी)",
+          openPdf: "📄 PDF रिपोर्ट तयार करा", shareWa: "📲 WhatsApp शेअर",
+          shareAppBtn: "📤 शेअर",
+          shareAppMsg: "मोफत जमीन मोजणी ॲप — MojniSathi (मोजणीसाथी)! उपग्रह नकाशा, चालत GPS मोजणी, आवाज सूचना, ७/१२ हेक्टर-आर रूपांतरण व PDF रिपोर्ट. वापरा:",
+          svTitle: "४ बाजू व कर्ण मोजणी (त्रिकोण पद्धत)", svUnit: "मोजणीचे एकक",
+          svOptFt: "फूट (Feet)", svOptM: "मीटर (Meter)",
+          svN: "उत्तर बाजू (North)", svS: "दक्षिण बाजू (South)", svE: "पूर्व बाजू (East)", svW: "पश्चिम बाजू (West)",
+          svDiag: "तिरपी बाजू / कर्ण (अचूक त्रिकोण मोजणीसाठी)", svDiagPh: "उदा. 148",
+          svCalcBtn: "क्षेत्रफळ काढा",
+          svMethodHeron: "पद्धत: अचूक त्रिकोण (Heron's Formula)",
+          svMethodBadDiag: "कर्ण जुळला नाही — सरासरी वापरली",
+          svMethodAvg: "पद्धत: सरासरी (अचूक मोजणीसाठी कर्ण टाका)",
+          guntha: "गुंठा", acre: "एकर", sqft: "चौरस फूट", sqm: "चौरस मीटर", perim: "परिघ",
+          cvTitle: "७/१२ क्षेत्रफळ रूपांतरण", cvVal: "मूल्य टाका", cvUnit: "एकक निवडा",
+          cvOpts: { acre: "एकर (Acre)", guntha: "गुंठा (Guntha)", are: "आर (Are / R)", hectare: "हेक्टर (Hectare)", sqft: "चौरस फूट (Sq.Ft)", sqm: "चौरस मीटर (Sq.M)" },
+          csTitle: "जमिनीची किंमत व तार कुंपण खर्च",
+          csGuntha: "क्षेत्रफळ (गुंठे)", csRate: "भाव (₹ प्रति गुंठा)", csPerim: "एकूण परिघ (फूट)",
+          csSpace: "खांबातील अंतर (फूट)", csRows: "तारेचे पदर (ओळी)", csPoleRate: "खांब दर (₹ प्रति नग)",
+          csLblPrice: "अंदाजित एकूण जमीन किंमत", csLblPoles: "लागणारे खांब", csLblWire: "एकूण तार लांबी", csLblPoleCost: "अंदाजित खांब खर्च",
+          openPdf2: "📄 पूर्ण PDF मोजणी रिपोर्ट उघडा",
+          disclaimer: "<strong>कायदेशीर सूचना:</strong> हे ॲप ऑनलाईन सॅटेलाईट नकाशा आणि अचूक GPS/गणितीय सूत्रांवर आधारित अंदाजित मोजणीसाठी आहे. खरेदी-विक्री किंवा न्यायालयीन कामासाठी फक्त महाराष्ट्र शासनाच्या अधिकृत <strong>भूमि अभिलेख (Mahabhumi)</strong> मोजणीचाच आधार घ्यावा.",
+          pdfModalTitle: "📄 मोजणीसाथी PDF रिपोर्ट",
+          printPdf: "🖨 PDF सेव्ह / प्रिंट", dlReport: "🖼 फोटो सेव्ह (PNG)", close: "बंद करा",
+          adTitle: "Rewarded जाहिरात (डेमो)", adDesc: "जाहिरात पूर्ण झाल्यावर PDF रिपोर्ट तयार होईल.",
+          adWait: (s) => `${s} सेकंद थांबा...`, adDone: "PDF रिपोर्ट पहा ✓",
+          mapNoNet: "नकाशा लोड होण्यासाठी इंटरनेट कनेक्शन आवश्यक आहे.",
+          toastFindingVillage: "गाव व तालुका शोधत आहे...",
+          toastVillageFound: (v) => `गाव सापडले: ${v}`,
+          toastVillageUpdated: "ठिकाण अद्यतनित झाले",
+          toastVillageFail: "इंटरनेटवरून गाव शोधता आले नाही — हाताने टाका",
+          toastNoGps: "या फोनवर GPS उपलब्ध नाही",
+          toastFindingGps: "GPS लोकेशन शोधत आहे...",
+          toastGpsDenied: "GPS परवानगी नाकारली किंवा लोकेशन बंद आहे",
+          toastWalkStop: "चालत GPS मोजणी थांबवली",
+          toastWalkStart: "लाईव्ह GPS सुरू! प्रत्येक कोपऱ्यावर + येथे GPS पॉईंट दाबा.",
+          voiceReady: "अचूक सिग्नल मिळाला, पॉईंट घ्या",
+          voiceSaved: (n) => `पॉईंट ${n} घेतला. पुढच्या कोपऱ्यावर जा`,
+          voiceNearStart: "पहिल्या कोपऱ्याजवळ आला आहात. पॉईंट 1 दाबून मोजणी पूर्ण करा.",
+          voiceDone: (g) => `मोजणी पूर्ण झाली. एकूण क्षेत्रफळ ${g} गुंठे.`,
+          finishBtn: "🏁 पॉईंट 1 वर मोजणी पूर्ण करा",
+          statusOpen: (n) => `चालू मोजणी (${n} पॉईंट्स) — क्षेत्रफळ काढण्यासाठी पुन्हा पॉईंट 1 वर जाऊन पूर्ण करा.`,
+          toastClosedDone: "मोजणी पॉईंट 1 वर पूर्ण झाली!",
+          toastAlreadyClosed: "मोजणी पूर्ण आहे. बदलण्यासाठी 'मागे' किंवा 'साफ' दाबा.",
+          toastReopened: "मोजणी पुन्हा उघडली. आता आणखी पॉईंट्स जोडू शकता.",
+          voiceWalkStart: "लाईव्ह जीपीएस सुरू. कोपऱ्यावर थांबा.",
+          voiceOnToast: "आवाज सूचना चालू",
+          voiceOffToast: "आवाज सूचना बंद",
+          toastGpsLocking: (m) => `GPS लॉक होत आहे (±${m} मी.). खुल्या जागेत थोडे थांबा.`,
+          voiceGpsLocking: "सिग्नल कमजोर आहे, थोडे थांबा.",
+          toastGpsWeak: "GPS सिग्नल मिळत नाही — उघड्या जागेत जा",
+          toastDlOk: "रिपोर्ट फाईल डाऊनलोड झाली!",
+          toastCopyOk: "रिपोर्ट कॉपी झाला! व्हॉट्सॲपवर पेस्ट करा.",
+          pdfHead: "मोजणीसाथी — डिजिटल रिपोर्ट", pdfDate: "दिनांक",
+          pdfVillage: "गाव", pdfTaluka: "तालुका", pdfDistrict: "जिल्हा", pdfGat: "गट नं.", pdfOwner: "मालकाचे नाव",
+          pdfHR: "७/१२ हेक्टर-आर", pdfPrice: "अंदाजित किंमत", pdfCorners: "GPS कोपरे",
+          pdfFoot: "टीप: हा ऑनलाईन GPS/सॅटेलाईट अंदाजित अहवाल आहे. कायदेशीर कामासाठी अधिकृत भूमि अभिलेख (Mahabhumi) मोजणीच ग्राह्य धरावी.",
+          defaultVillage: "पंढरपूर", defaultTaluka: "पंढरपूर, सोलापूर"
+        },
+        en: {
+          brand: "MojniSathi",
+          sub: "Live GPS Survey • 7/12 • PDF Report",
+          langBtn: "मर",
+          tMap: "GPS/Map", tSurvey: "4-Side", tConv: "7/12", tCost: "Cost/PDF",
+          gatTitle: "Land / Gat Number Details",
+          autoVillageBtn: "Auto-Detect Village",
+          lblVillage: "Village", phVillage: "Auto-filled via GPS",
+          lblTaluka: "Taluka", phTaluka: "e.g. Pandharpur",
+          lblDistrict: "District", phDistrict: "e.g. Solapur",
+          lblGat: "Gat / Survey Number", phGat: "e.g. 142/1",
+          lblOwner: "Farmer / Owner Name", phOwner: "Enter name",
+          bhuNote: "Note: Official government Gat numbers live on Mahabhumi portal (not available via free public APIs).",
+          bhuLink: "Mahabhumi Bhu-Nakasha ↗",
+          mapTitle: "Satellite Map & Live GPS Measure",
+          street: "Street Map", sat: "Satellite",
+          gpsReady: "GPS Ready", gpsLive: "Live GPS Tracking...",
+          accPrefix: "Accuracy", mUnit: "m", ftUnit: "ft", pcsUnit: "pcs",
+          walkStart: "🚶 Start Walk GPS", walkStop: "⏹ Stop Walk GPS",
+          addGps: "➕ Add GPS Point", myGps: "📍 Location", undo: "↩ Undo", demo: "★ Sample", clear: "✕ Clear",
+          resHR: "7/12 Format (Hectare - Are)", resAcre: "Acres", resGuntha: "Guntha",
+          resSqft: "Square Feet (Sq.Ft)", resSqm: "Square Meters (Sq.M)", resPerim: "Total Perimeter (Fence)",
+          openPdf: "📄 Generate PDF Report", shareWa: "📲 Share WhatsApp",
+          shareAppBtn: "📤 Share",
+          shareAppMsg: "Free GPS Land Measurement app — MojniSathi! Satellite map, live GPS point-to-point survey, voice guide, Hector-Are converter & PDF report. Try it:",
+          svTitle: "4-Side & Diagonal Survey (Triangulation)", svUnit: "Measurement Unit",
+          svOptFt: "Feet", svOptM: "Meters",
+          svN: "North Side", svS: "South Side", svE: "East Side", svW: "West Side",
+          svDiag: "Diagonal Length (for exact triangle method)", svDiagPh: "e.g. 148",
+          svCalcBtn: "Calculate Area",
+          svMethodHeron: "Method: Exact Triangulation (Heron's Formula)",
+          svMethodBadDiag: "Invalid diagonal — using average",
+          svMethodAvg: "Method: Average (enter diagonal for exact area)",
+          guntha: "Guntha", acre: "Acres", sqft: "Sq.Ft", sqm: "Sq.M", perim: "Perimeter",
+          cvTitle: "7/12 Area Unit Converter", cvVal: "Enter Value", cvUnit: "Select Unit",
+          cvOpts: { acre: "Acre", guntha: "Guntha", are: "Are (R)", hectare: "Hectare", sqft: "Square Feet (Sq.Ft)", sqm: "Square Meters (Sq.M)" },
+          csTitle: "Land Valuation & Fencing Cost",
+          csGuntha: "Area (Guntha)", csRate: "Rate (₹ per Guntha)", csPerim: "Total Perimeter (ft)",
+          csSpace: "Pole Spacing (ft)", csRows: "Wire Lines (Rows)", csPoleRate: "Pole Rate (₹ per pc)",
+          csLblPrice: "Estimated Total Land Price", csLblPoles: "Poles Required", csLblWire: "Total Wire Length", csLblPoleCost: "Estimated Pole Cost",
+          openPdf2: "📄 Open Full PDF Report",
+          disclaimer: "<strong>Legal Disclaimer:</strong> This app estimates land area using online satellite imagery and GPS/mathematical formulas. For buying, selling, or legal disputes, always rely on official <strong>Mahabhumi (Land Records)</strong> measurements.",
+          pdfModalTitle: "📄 Land Measurement PDF Report",
+          printPdf: "🖨 Save PDF / Print", dlReport: "🖼 Save Photo (PNG)", close: "Close",
+          adTitle: "Rewarded Ad (Demo)", adDesc: "Your PDF report will open after the ad finishes.",
+          adWait: (s) => `Wait ${s}s...`, adDone: "View PDF Report ✓",
+          mapNoNet: "Internet connection is required to load the satellite map.",
+          toastFindingVillage: "Detecting village & taluka...",
+          toastVillageFound: (v) => `Village found: ${v}`,
+          toastVillageUpdated: "Location updated",
+          toastVillageFail: "Could not detect village online — enter manually",
+          toastNoGps: "GPS is not available on this device",
+          toastFindingGps: "Finding GPS location...",
+          toastGpsDenied: "GPS permission denied or location is off",
+          toastWalkStop: "Live GPS walking stopped",
+          toastWalkStart: "Live GPS started! Tap + Add GPS Point at each corner.",
+          voiceReady: "Accurate GPS signal ready. Tap to add point.",
+          voiceSaved: (n) => `Point ${n} saved. Move to next corner.`,
+          voiceNearStart: "Back near Corner 1. Tap Point 1 to finish.",
+          voiceDone: (g) => `Measurement complete. Total area ${g} guntha.`,
+          finishBtn: "🏁 Finish at Corner 1",
+          statusOpen: (n) => `In progress (${n} points) — return to Corner 1 to finish and get area.`,
+          toastClosedDone: "Measurement completed at Corner 1!",
+          toastAlreadyClosed: "Measurement is finished. Tap Undo to reopen or Clear to restart.",
+          toastReopened: "Measurement reopened. You can add more points.",
+          voiceWalkStart: "Live GPS started. Stand still at each corner.",
+          voiceOnToast: "Voice guide enabled",
+          voiceOffToast: "Voice guide muted",
+          toastGpsLocking: (m) => `GPS still locking (±${m} m). Wait briefly in open sky.`,
+          voiceGpsLocking: "Weak GPS signal, please wait.",
+          toastGpsWeak: "Weak GPS signal — move to an open area",
+          toastDlOk: "Report file downloaded!",
+          toastCopyOk: "Report copied! Paste it in WhatsApp.",
+          pdfHead: "MojniSathi — Digital Report", pdfDate: "Date",
+          pdfVillage: "Village", pdfTaluka: "Taluka", pdfDistrict: "District", pdfGat: "Gat No.", pdfOwner: "Owner Name",
+          pdfHR: "7/12 Hectare-Are", pdfPrice: "Est. Price", pdfCorners: "GPS Corners",
+          pdfFoot: "Note: This is an estimated online GPS/satellite report. For legal use, rely on official Mahabhumi land records.",
+          defaultVillage: "Pandharpur", defaultTaluka: "Pandharpur, Solapur"
+        }
+      };
+
+      function formatHR(sqm) {
+        const totalAre = Math.max(0, sqm / SQM_PER_ARE);
+        const ha = Math.floor(totalAre / 100);
+        const remAre = totalAre - ha * 100;
+        return lang === "mr"
+          ? `${ha} हे. ${remAre.toFixed(2).padStart(5, "0")} आर`
+          : `${ha} Ha ${remAre.toFixed(2).padStart(5, "0")} R`;
+      }
+
+      const toastEl = document.getElementById("toast");
+      let tTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(tTimer);
+        tTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === `panel-${target}`));
+          if (target === "map" && map) setTimeout(() => map.invalidateSize(), 120);
+        });
+      });
+
+      function setTxt(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      }
+
+      function applyLang() {
+        const l = I18N[lang];
+        document.documentElement.lang = lang;
+        document.title = lang === "mr" ? "मोजणीसाथी - MojniSathi" : "MojniSathi - GPS Land Measurement";
+
+        setTxt("t-brand", l.brand);
+        setTxt("t-sub", l.sub);
+        setTxt("btn-lang", l.langBtn);
+        setTxt("tab-lbl-map", l.tMap);
+        setTxt("tab-lbl-survey", l.tSurvey);
+        setTxt("tab-lbl-convert", l.tConv);
+        setTxt("tab-lbl-cost", l.tCost);
+
+        setTxt("t-gat-title", l.gatTitle);
+        setTxt("btn-auto-village", l.autoVillageBtn);
+        setTxt("t-lbl-village", l.lblVillage);
+        setTxt("t-lbl-taluka", l.lblTaluka);
+        setTxt("t-lbl-district", l.lblDistrict);
+        setTxt("t-lbl-gat", l.lblGat);
+        setTxt("t-lbl-owner", l.lblOwner);
+        document.getElementById("in-village").placeholder = l.phVillage;
+        document.getElementById("in-taluka").placeholder = l.phTaluka;
+        document.getElementById("in-district").placeholder = l.phDistrict;
+        document.getElementById("in-gat").placeholder = l.phGat;
+        document.getElementById("in-owner").placeholder = l.phOwner;
+        const ex = lang === "mr" ? "उदा." : "e.g.";
+        [["sv-n","120"],["sv-s","110"],["sv-e","90"],["sv-w","96"],["cv-val","1"],
+         ["cs-guntha","48"],["cs-rate","50000"],["cs-perim","900"],["cs-space","10"],["cs-rows","5"],["cs-pole-rate","250"]
+        ].forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.placeholder = `${ex} ${v}`; });
+        setTxt("t-bhu-note", l.bhuNote);
+        setTxt("t-bhu-link", l.bhuLink);
+
+        setTxt("t-map-title", l.mapTitle);
+        setTxt("btn-layer", isSatellite ? l.street : l.sat);
+        setTxt("gps-state-txt", walkWatchId !== null ? l.gpsLive : l.gpsReady);
+        setTxt("gps-acc-txt", `${l.accPrefix}: ${lastAcc !== null ? "±" + lastAcc + " " + l.mUnit : "--"}`);
+        setTxt("btn-walk-toggle", walkWatchId !== null ? l.walkStop : l.walkStart);
+        setTxt("btn-add-gps-pt", l.addGps);
+        setTxt("btn-my-gps", l.myGps);
+        setTxt("btn-undo-pt", l.undo);
+        setTxt("btn-demo-farm", l.demo);
+        setTxt("btn-clear-pt", l.clear);
+        setTxt("btn-finish-poly", l.finishBtn);
+        if (typeof updateMapMetrics === "function") updateMapMetrics();
+
+        setTxt("t-res-hr", l.resHR);
+        setTxt("t-res-acre", l.resAcre);
+        setTxt("t-res-guntha", l.resGuntha);
+        setTxt("t-res-sqft", l.resSqft);
+        setTxt("t-res-sqm", l.resSqm);
+        setTxt("t-res-perim", l.resPerim);
+        setTxt("btn-open-pdf", l.openPdf);
+        setTxt("btn-share-wa", l.shareWa);
+        setTxt("btn-share-app", l.shareAppBtn);
+
+        setTxt("t-survey-title", l.svTitle);
+        setTxt("t-sv-unit", l.svUnit);
+        const svUnitEl = document.getElementById("sv-unit");
+        svUnitEl.options[0].text = l.svOptFt;
+        svUnitEl.options[1].text = l.svOptM;
+        setTxt("t-sv-n", l.svN);
+        setTxt("t-sv-s", l.svS);
+        setTxt("t-sv-e", l.svE);
+        setTxt("t-sv-w", l.svW);
+        setTxt("t-sv-diag", l.svDiag);
+        document.getElementById("sv-diag").placeholder = l.svDiagPh;
+        setTxt("btn-calc-survey", l.svCalcBtn);
+        setTxt("t-sv-lbl-guntha", l.guntha);
+        setTxt("t-sv-lbl-acre", l.acre);
+        setTxt("t-sv-lbl-sqft", l.sqft);
+        setTxt("t-sv-lbl-perim", l.perim);
+
+        setTxt("t-conv-title", l.cvTitle);
+        setTxt("t-cv-val", l.cvVal);
+        setTxt("t-cv-unit", l.cvUnit);
+        const cvUnitEl = document.getElementById("cv-unit");
+        Array.from(cvUnitEl.options).forEach(opt => { if (l.cvOpts[opt.value]) opt.text = l.cvOpts[opt.value]; });
+        setTxt("t-cv-lbl-hr", l.resHR);
+        setTxt("t-cv-lbl-acre", l.acre);
+        setTxt("t-cv-lbl-guntha", l.guntha);
+        setTxt("t-cv-lbl-sqft", l.sqft);
+        setTxt("t-cv-lbl-sqm", l.sqm);
+
+        setTxt("t-cost-title", l.csTitle);
+        setTxt("t-cs-guntha", l.csGuntha);
+        setTxt("t-cs-rate", l.csRate);
+        setTxt("t-cs-perim", l.csPerim);
+        setTxt("t-cs-space", l.csSpace);
+        setTxt("t-cs-rows", l.csRows);
+        setTxt("t-cs-pole-rate", l.csPoleRate);
+        setTxt("t-cs-lbl-price", l.csLblPrice);
+        setTxt("t-cs-lbl-poles", l.csLblPoles);
+        setTxt("t-cs-lbl-wire", l.csLblWire);
+        setTxt("t-cs-lbl-pole-cost", l.csLblPoleCost);
+        setTxt("btn-open-pdf-2", l.openPdf2);
+
+        document.getElementById("t-disclaimer").innerHTML = l.disclaimer;
+        setTxt("t-pdf-modal-title", l.pdfModalTitle);
+        setTxt("btn-print-pdf", l.printPdf);
+        setTxt("btn-dl-report", l.dlReport);
+        setTxt("btn-close-pdf", l.close);
+        setTxt("t-ad-title", l.adTitle);
+        setTxt("t-ad-desc", l.adDesc);
+
+        // Keep user/GPS-resolved place names untouched on language toggle
+
+        updateMapMetrics();
+        calcSurvey();
+        calcConvert();
+        calcCost();
+        if (document.getElementById("pdf-modal").classList.contains("show")) {
+          document.getElementById("pdf-sheet").innerHTML = buildPdfHtml();
+        }
+      }
+
+      document.getElementById("btn-lang").addEventListener("click", () => {
+        lang = lang === "mr" ? "en" : "mr";
+        applyLang();
+        saveState();
+      });
+
+      // --- Leaflet Map ---
+      const DEFAULT_CENTER = [17.67924, 75.33098];
+      let map = null, isSatellite = true;
+      let satLayer = null, streetLayer = null, labelsLayer = null;
+      let points = [], markers = [], polygon = null, liveMarker = null;
+      let isClosed = false;
+      let nearStartAnnounced = false;
+      let currentAreaSqm = 0, currentPerimM = 0;
+      let walkWatchId = null;
+
+      function initMap() {
+        if (typeof L === "undefined") {
+          document.getElementById("map").innerHTML = `<div style='padding:24px;text-align:center;color:#475569;'>${I18N[lang].mapNoNet}</div>`;
+          return;
+        }
+        map = L.map("map", { zoomControl: true, dragging: true, touchZoom: true, scrollWheelZoom: true, doubleClickZoom: true }).setView(DEFAULT_CENTER, 17);
+        map.on("dragstart", () => { followGps = false; });
+        satLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 17, maxZoom: 20, attribution: "Esri" });
+        labelsLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 17, maxZoom: 20 });
+        streetLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 17, maxZoom: 20, attribution: "Esri" });
+        satLayer.addTo(map); labelsLayer.addTo(map);
+        map.on("click", (e) => {
+          if (isClosed) {
+            showToast(I18N[lang].toastAlreadyClosed);
+            return;
+          }
+          addPoint(e.latlng.lat, e.latlng.lng);
+          if (map.getZoom() < 18) map.setView(e.latlng, 19, { animate: true });
+        });
+        if (!restoreSavedState()) loadDemoFarm();
+      }
+
+      function toggleLayer() {
+        if (!map) return;
+        isSatellite = !isSatellite;
+        if (isSatellite) { map.removeLayer(streetLayer); satLayer.addTo(map); labelsLayer.addTo(map); }
+        else { map.removeLayer(satLayer); map.removeLayer(labelsLayer); streetLayer.addTo(map); }
+        setTxt("btn-layer", isSatellite ? I18N[lang].street : I18N[lang].sat);
+      }
+
+      function haversineM(p1, p2) {
+        const R = 6371000, toRad = (x) => (x * Math.PI) / 180;
+        const dLat = toRad(p2[0] - p1[0]), dLon = toRad(p2[1] - p1[1]);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(p1[0])) * Math.cos(toRad(p2[0])) * Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function calcPolygonAreaSqm(pts) {
+        if (pts.length < 3) return 0;
+        const R = 6378137;
+        const lat0 = (pts.reduce((s, p) => s + p[0], 0) / pts.length) * (Math.PI / 180);
+        const cos0 = Math.cos(lat0);
+        const xy = pts.map(([lat, lng]) => [((lng * Math.PI) / 180) * R * cos0, ((lat * Math.PI) / 180) * R]);
+        let sum = 0;
+        for (let i = 0; i < xy.length; i++) {
+          const j = (i + 1) % xy.length;
+          sum += xy[i][0] * xy[j][1] - xy[j][0] * xy[i][1];
+        }
+        return Math.abs(sum) / 2;
+      }
+
+      function addPoint(lat, lng) {
+        if (isClosed) {
+          showToast(I18N[lang].toastAlreadyClosed);
+          return;
+        }
+        points.push([lat, lng]);
+        renderMapShapes();
+      }
+
+      function closeMeasurement() {
+        if (points.length < 3) return;
+        isClosed = true;
+        nearStartAnnounced = false;
+        if (walkWatchId !== null) toggleWalkGps();
+        renderMapShapes();
+        if (map) map.fitBounds(points, { padding: [36, 36] });
+        const guntha = (currentAreaSqm / SQM_PER_GUNTHA).toFixed(2);
+        showToast(I18N[lang].toastClosedDone);
+        speakMsg(I18N[lang].voiceDone(guntha));
+      }
+
+      function renderMapShapes() {
+        if (!map) return;
+        markers.forEach(m => map.removeLayer(m));
+        markers = [];
+        if (polygon) { map.removeLayer(polygon); polygon = null; }
+        points.forEach((pt, idx) => {
+          const isStartReady = (idx === 0 && !isClosed && points.length >= 3);
+          const pinCls = isStartReady ? "vertex-pin vertex-pin-start-ready" : "vertex-pin";
+          const icon = L.divIcon({ className: "", html: `<div class="${pinCls}">${idx + 1}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] });
+          const m = L.marker(pt, { icon, draggable: true }).addTo(map);
+          if (idx === 0) {
+            m.on("click", (ev) => {
+              if (!isClosed && points.length >= 3) {
+                L.DomEvent.stopPropagation(ev);
+                closeMeasurement();
+              }
+            });
+          }
+          m.on("drag", (ev) => {
+            const p = ev.target.getLatLng();
+            points[idx] = [p.lat, p.lng];
+            updatePolygonOnly(); updateMapMetrics();
+          });
+          markers.push(m);
+        });
+        updatePolygonOnly(); updateMapMetrics();
+      }
+
+      function updatePolygonOnly() {
+        if (!map) return;
+        if (polygon) { map.removeLayer(polygon); polygon = null; }
+        if (points.length >= 3 && isClosed) {
+          polygon = L.polygon(points, { color: "#15803d", weight: 3, fillColor: "#16a34a", fillOpacity: 0.28 }).addTo(map);
+        } else if (points.length >= 2) {
+          polygon = L.polyline(points, { color: "#f59e0b", weight: 3.5 }).addTo(map);
+        }
+      }
+
+      function updateMapMetrics() {
+        const l = I18N[lang];
+        const canClose = (!isClosed && points.length >= 3);
+        const finBtn = document.getElementById("btn-finish-poly");
+        const statusPill = document.getElementById("poly-status-pill");
+        if (finBtn) finBtn.classList.toggle("show", canClose);
+        if (statusPill) {
+          statusPill.classList.toggle("show", canClose);
+          if (canClose) statusPill.textContent = l.statusOpen(points.length);
+        }
+        currentAreaSqm = (isClosed && points.length >= 3) ? calcPolygonAreaSqm(points) : 0;
+        currentPerimM = 0;
+        const edgeListEl = document.getElementById("edge-list");
+        edgeListEl.innerHTML = "";
+        if (points.length >= 2) {
+          const count = (isClosed && points.length >= 3) ? points.length : points.length - 1;
+          for (let i = 0; i < count; i++) {
+            const j = (i + 1) % points.length;
+            const d = haversineM(points[i], points[j]);
+            currentPerimM += d;
+            const chip = document.createElement("span");
+            chip.className = "edge-chip";
+            chip.textContent = `${i + 1}-${j + 1}: ${d.toFixed(1)} ${l.mUnit} / ${(d * FT_PER_M).toFixed(0)} ${l.ftUnit}`;
+            edgeListEl.appendChild(chip);
+          }
+        }
+        const guntha = currentAreaSqm / SQM_PER_GUNTHA;
+        setTxt("out-hr", formatHR(currentAreaSqm));
+        setTxt("out-acre", fmtNum(currentAreaSqm / SQM_PER_ACRE, 3));
+        setTxt("out-guntha", fmtNum(guntha, 2));
+        setTxt("out-sqft", fmtInt(currentAreaSqm * SQFT_PER_SQM));
+        setTxt("out-sqm", fmtInt(currentAreaSqm));
+        setTxt("out-perim", `${fmtNum(currentPerimM, 1)} ${l.mUnit} (${fmtInt(currentPerimM * FT_PER_M)} ${l.ftUnit})`);
+        if (guntha > 0) {
+          document.getElementById("cs-guntha").value = guntha.toFixed(2);
+          document.getElementById("cs-perim").value = Math.round(currentPerimM * FT_PER_M);
+          calcCost();
+        }
+        saveState();
+      }
+
+      const SAVE_KEY = "mojnisathi_saved_v1";
+
+      function saveState() {
+        try {
+          const data = {
+            points,
+            isClosed,
+            village: (document.getElementById("in-village") || {}).value || "",
+            taluka: (document.getElementById("in-taluka") || {}).value || "",
+            district: (document.getElementById("in-district") || {}).value || "",
+            gat: (document.getElementById("in-gat") || {}).value || "",
+            owner: (document.getElementById("in-owner") || {}).value || "",
+            csRate: (document.getElementById("cs-rate") || {}).value || "",
+            lang
+          };
+          localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        } catch (e) {}
+      }
+
+      function restoreSavedState() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return false;
+          const d = JSON.parse(raw);
+          if (!d) return false;
+          if (d.lang === 'en' || d.lang === 'mr') lang = d.lang;
+          if (d.village) document.getElementById("in-village").value = d.village;
+          if (d.taluka) document.getElementById("in-taluka").value = d.taluka;
+          if (d.district) document.getElementById("in-district").value = d.district;
+          if (d.gat) document.getElementById("in-gat").value = d.gat;
+          if (d.owner) document.getElementById("in-owner").value = d.owner;
+          if (d.csRate && document.getElementById("cs-rate")) document.getElementById("cs-rate").value = d.csRate;
+          if (Array.isArray(d.points) && d.points.length > 0) {
+            points = d.points;
+            isClosed = (typeof d.isClosed === "boolean") ? d.isClosed : (points.length >= 3);
+            renderMapShapes();
+            if (map) {
+              if (points.length >= 2) map.fitBounds(points, { padding: [36, 36] });
+              else map.setView(points[0], 17);
+            }
+            return true;
+          }
+          return false;
+        } catch (e) { return false; }
+      }
+
+      function loadDemoFarm() {
+        points = [[17.6805, 75.3302],[17.6805, 75.3309],[17.6799, 75.3309],[17.6799, 75.3302]];
+        isClosed = true;
+        nearStartAnnounced = false;
+        renderMapShapes();
+        if (map) map.fitBounds(points, { padding: [36, 36] });
+        // Leave Village / Taluka / District empty until real GPS lookup or manual input
+      }
+
+      async function lookupVillage(lat, lng) {
+        const l = I18N[lang];
+        try {
+          showToast(l.toastFindingVillage);
+          const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=en`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("lookup failed");
+          const data = await res.json();
+          const addr = data.address || {};
+          const cleanName = (s) => (s || "").replace(/\s*(taluka|tehsil|district|तालुका|जिल्हा)\s*/gi, " ").trim();
+          const village = cleanName(addr.village || addr.hamlet || addr.suburb || addr.town || addr.city || "");
+          const taluka = cleanName(addr.county || addr.subdistrict || addr.city_district || "");
+          const district = cleanName(addr.state_district || addr.district || "");
+          if (village) document.getElementById("in-village").value = village;
+          if (taluka) document.getElementById("in-taluka").value = taluka;
+          if (district) document.getElementById("in-district").value = district;
+          saveState();
+          showToast(village ? l.toastVillageFound(village) : l.toastVillageUpdated);
+        } catch (e) {
+          showToast(l.toastVillageFail);
+        }
+      }
+
+      let voiceOn = true;
+      let readyAnnouncedAt = null;
+      let followGps = true;
+      const GOOD_ACC_M = 6;
+
+      function speakMsg(text) {
+        if (!voiceOn) return;
+        try {
+          if (navigator.vibrate) navigator.vibrate(100);
+          if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = lang === "mr" ? "mr-IN" : "en-IN";
+            u.rate = 0.95;
+            window.speechSynthesis.speak(u);
+          }
+        } catch (e) {}
+      }
+
+      document.getElementById("btn-voice-toggle").addEventListener("click", () => {
+        voiceOn = !voiceOn;
+        const b = document.getElementById("btn-voice-toggle");
+        b.textContent = voiceOn ? "🔊" : "🔇";
+        b.style.background = voiceOn ? "#dcfce7" : "#f1f5f9";
+        b.style.color = voiceOn ? "#15803d" : "#64748b";
+        b.style.borderColor = voiceOn ? "#86efac" : "#cbd5e1";
+        showToast(voiceOn ? I18N[lang].voiceOnToast : I18N[lang].voiceOffToast);
+        if (voiceOn) speakMsg(I18N[lang].voiceOnToast);
+      });
+
+      function goMyGps(addPt) {
+        const l = I18N[lang];
+        if (!navigator.geolocation) { showToast(l.toastNoGps); return; }
+        showToast(l.toastFindingGps);
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude, lng = pos.coords.longitude;
+            lastAcc = Math.round(pos.coords.accuracy || 0);
+            setTxt("gps-acc-txt", `${l.accPrefix}: ±${lastAcc} ${l.mUnit}`);
+            if (map && (!addPt || lastAcc <= 20)) {
+              map.setView([lat, lng], addPt ? 19 : 18, { animate: true });
+              if (liveMarker) map.removeLayer(liveMarker);
+              liveMarker = L.circleMarker([lat, lng], { radius: 8, color: "#0284c7", fillColor: "#38bdf8", fillOpacity: 0.9 }).addTo(map);
+            }
+            const accEl = document.getElementById("gps-acc-txt");
+            if (accEl) accEl.style.color = lastAcc <= GOOD_ACC_M ? "#15803d" : "#0f172a";
+            if (!addPt) followGps = true;
+            if (addPt) {
+              if (isClosed) {
+                showToast(I18N[lang].toastAlreadyClosed);
+                return;
+              }
+              if (lastAcc > 20) {
+                showToast(I18N[lang].toastGpsLocking(lastAcc));
+                speakMsg(I18N[lang].voiceGpsLocking);
+                return;
+              }
+              if (points.length >= 3 && haversineM(points[0], [lat, lng]) <= 5) {
+                closeMeasurement();
+                return;
+              }
+              addPoint(lat, lng);
+              readyAnnouncedAt = [lat, lng];
+              speakMsg(I18N[lang].voiceSaved(points.length));
+            }
+            lookupVillage(lat, lng);
+          },
+          () => showToast(l.toastGpsDenied),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      }
+
+      function toggleWalkGps() {
+        const l = I18N[lang];
+        const btn = document.getElementById("btn-walk-toggle");
+        const dot = document.getElementById("gps-dot");
+        if (walkWatchId !== null) {
+          navigator.geolocation.clearWatch(walkWatchId);
+          walkWatchId = null;
+          btn.classList.remove("walk-on"); btn.classList.add("primary");
+          btn.textContent = l.walkStart; dot.classList.remove("live");
+          setTxt("gps-state-txt", l.gpsReady);
+          showToast(l.toastWalkStop);
+          return;
+        }
+        if (!navigator.geolocation) { showToast(l.toastNoGps); return; }
+        btn.classList.remove("primary"); btn.classList.add("walk-on");
+        btn.textContent = l.walkStop; dot.classList.add("live");
+        setTxt("gps-state-txt", l.gpsLive);
+        readyAnnouncedAt = null;
+        followGps = true;
+        showToast(l.toastWalkStart);
+        speakMsg(l.voiceWalkStart);
+
+        walkWatchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            const lat = pos.coords.latitude, lng = pos.coords.longitude;
+            lastAcc = Math.round(pos.coords.accuracy || 0);
+            setTxt("gps-acc-txt", `${I18N[lang].accPrefix}: ±${lastAcc} ${I18N[lang].mUnit}`);
+            if (map) {
+              if (liveMarker) map.removeLayer(liveMarker);
+              liveMarker = L.circleMarker([lat, lng], { radius: 8, color: "#15803d", fillColor: "#22c55e", fillOpacity: 0.9 }).addTo(map);
+              if (followGps) {
+                if (map.getZoom() < 19) map.setView([lat, lng], 19, { animate: true });
+                else map.panTo([lat, lng]);
+              }
+            }
+            // Manual-only pins: live GPS dot moves smoothly, points are added ONLY when the user taps "+ येथे GPS पॉईंट" or taps the map
+            const accEl = document.getElementById("gps-acc-txt");
+            if (accEl) accEl.style.color = lastAcc <= GOOD_ACC_M ? "#15803d" : "#0f172a";
+            if (readyAnnouncedAt && haversineM(readyAnnouncedAt, [lat, lng]) >= GOOD_ACC_M) {
+              readyAnnouncedAt = null;
+            }
+            if (!isClosed && points.length >= 3 && haversineM(points[0], [lat, lng]) <= 7) {
+              if (!nearStartAnnounced) {
+                nearStartAnnounced = true;
+                showToast(I18N[lang].voiceNearStart);
+                speakMsg(I18N[lang].voiceNearStart);
+              }
+            } else {
+              nearStartAnnounced = false;
+              if (lastAcc <= GOOD_ACC_M && !readyAnnouncedAt) {
+                readyAnnouncedAt = [lat, lng];
+                speakMsg(I18N[lang].voiceReady);
+              }
+            }
+            if (!window._villageFetched) { window._villageFetched = true; lookupVillage(lat, lng); }
+          },
+          () => showToast(I18N[lang].toastGpsWeak),
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
+        );
+      }
+
+      document.getElementById("btn-layer").addEventListener("click", toggleLayer);
+      document.getElementById("btn-my-gps").addEventListener("click", () => goMyGps(false));
+      document.getElementById("btn-add-gps-pt").addEventListener("click", () => goMyGps(true));
+      document.getElementById("btn-walk-toggle").addEventListener("click", toggleWalkGps);
+      document.getElementById("btn-finish-poly").addEventListener("click", closeMeasurement);
+      document.getElementById("btn-undo-pt").addEventListener("click", () => {
+        if (isClosed) {
+          isClosed = false;
+          renderMapShapes();
+          showToast(I18N[lang].toastReopened);
+          return;
+        }
+        points.pop();
+        renderMapShapes();
+      });
+      document.getElementById("btn-demo-farm").addEventListener("click", loadDemoFarm);
+      let clearArmed = false, clearTimer = null;
+      document.getElementById("btn-clear-pt").addEventListener("click", () => {
+        if (points.length === 0) return;
+        const btn = document.getElementById("btn-clear-pt");
+        if (!clearArmed) {
+          clearArmed = true;
+          btn.textContent = lang === "mr" ? "नक्की?" : "Sure?";
+          showToast(lang === "mr" ? "डिलीट करण्यासाठी पुन्हा 'नक्की?' दाबा" : "Tap 'Sure?' again to delete all");
+          clearTimer = setTimeout(() => {
+            clearArmed = false;
+            btn.textContent = I18N[lang].clear;
+          }, 4000);
+          return;
+        }
+        clearTimeout(clearTimer);
+        clearArmed = false;
+        btn.textContent = I18N[lang].clear;
+        points = [];
+        isClosed = false;
+        nearStartAnnounced = false;
+        renderMapShapes();
+        saveState();
+        showToast(lang === "mr" ? "सर्व पॉईंट्स डिलीट केले" : "All points deleted");
+      });
+      document.getElementById("btn-auto-village").addEventListener("click", () => {
+        if (points.length > 0) lookupVillage(points[0][0], points[0][1]);
+        else goMyGps(false);
+      });
+
+      function heron(a, b, c) {
+        const s = (a + b + c) / 2, val = s * (s - a) * (s - b) * (s - c);
+        return val > 0 ? Math.sqrt(val) : -1;
+      }
+      function calcSurvey() {
+        const l = I18N[lang];
+        const unit = document.getElementById("sv-unit").value;
+        const n = parseFloat(document.getElementById("sv-n").value) || 0;
+        const s = parseFloat(document.getElementById("sv-s").value) || 0;
+        const e = parseFloat(document.getElementById("sv-e").value) || 0;
+        const w = parseFloat(document.getElementById("sv-w").value) || 0;
+        const diag = parseFloat(document.getElementById("sv-diag").value) || 0;
+        let rawArea = 0, method = "";
+        if (diag > 0) {
+          const t1 = heron(n, e, diag), t2 = heron(s, w, diag);
+          if (t1 >= 0 && t2 >= 0) { rawArea = t1 + t2; method = l.svMethodHeron; }
+          else { rawArea = ((n + s) / 2) * ((e + w) / 2); method = l.svMethodBadDiag; }
+        } else {
+          rawArea = ((n + s) / 2) * ((e + w) / 2);
+          method = l.svMethodAvg;
+        }
+        const perimRaw = n + s + e + w;
+        const sqm = unit === "m" ? rawArea : rawArea / SQFT_PER_SQM;
+        const perimFt = unit === "m" ? perimRaw * FT_PER_M : perimRaw;
+        setTxt("t-sv-method", method);
+        setTxt("sv-out-hr", formatHR(sqm));
+        setTxt("sv-out-guntha", fmtNum(sqm / SQM_PER_GUNTHA, 2));
+        setTxt("sv-out-acre", fmtNum(sqm / SQM_PER_ACRE, 3));
+        setTxt("sv-out-sqft", fmtInt(sqm * SQFT_PER_SQM));
+        setTxt("sv-out-perim", `${fmtInt(perimFt)} ${l.ftUnit}`);
+      }
+      document.getElementById("btn-calc-survey").addEventListener("click", calcSurvey);
+      ["sv-unit","sv-n","sv-s","sv-e","sv-w","sv-diag"].forEach(id => document.getElementById(id).addEventListener("input", calcSurvey));
+
+      function calcConvert() {
+        const val = parseFloat(document.getElementById("cv-val").value) || 0;
+        const unit = document.getElementById("cv-unit").value;
+        let sqm = 0;
+        if (unit === "acre") sqm = val * SQM_PER_ACRE;
+        else if (unit === "guntha") sqm = val * SQM_PER_GUNTHA;
+        else if (unit === "are") sqm = val * SQM_PER_ARE;
+        else if (unit === "hectare") sqm = val * 10000;
+        else if (unit === "sqft") sqm = val / SQFT_PER_SQM;
+        else sqm = val;
+        setTxt("cv-hr", formatHR(sqm));
+        setTxt("cv-acre", fmtNum(sqm / SQM_PER_ACRE, 3));
+        setTxt("cv-guntha", fmtNum(sqm / SQM_PER_GUNTHA, 2));
+        setTxt("cv-sqft", fmtInt(sqm * SQFT_PER_SQM));
+        setTxt("cv-sqm", fmtNum(sqm, 2));
+      }
+      document.getElementById("cv-val").addEventListener("input", calcConvert);
+      document.getElementById("cv-unit").addEventListener("change", calcConvert);
+
+      function calcCost() {
+        const l = I18N[lang];
+        const guntha = parseFloat(document.getElementById("cs-guntha").value) || 0;
+        const rate = parseFloat(document.getElementById("cs-rate").value) || 0;
+        const perim = parseFloat(document.getElementById("cs-perim").value) || 0;
+        const space = Math.max(1, parseFloat(document.getElementById("cs-space").value) || 10);
+        const rows = Math.max(1, parseFloat(document.getElementById("cs-rows").value) || 5);
+        const poleRate = parseFloat(document.getElementById("cs-pole-rate").value) || 0;
+        const poles = Math.ceil(perim / space);
+        setTxt("cs-out-price", fmtINR(guntha * rate));
+        setTxt("cs-out-poles", `${fmtInt(poles)} ${l.pcsUnit}`);
+        setTxt("cs-out-wire", `${fmtInt(perim * rows)} ${l.ftUnit}`);
+        setTxt("cs-out-pole-cost", fmtINR(poles * poleRate));
+      }
+      ["cs-guntha","cs-rate","cs-perim","cs-space","cs-rows","cs-pole-rate"].forEach(id => document.getElementById(id).addEventListener("input", calcCost));
+
+      function buildPdfHtml() {
+        const l = I18N[lang];
+        const village = document.getElementById("in-village").value.trim() || "-";
+        const taluka = document.getElementById("in-taluka").value.trim() || "-";
+        const district = document.getElementById("in-district").value.trim() || "-";
+        const gat = document.getElementById("in-gat").value.trim() || "-";
+        const owner = document.getElementById("in-owner").value.trim() || "-";
+        const nowStr = new Date().toLocaleString("en-IN");
+        const ptsRows = points.map((p, i) => `<tr><td>${i + 1}</td><td>${p[0].toFixed(6)}</td><td>${p[1].toFixed(6)}</td></tr>`).join("");
+        return `
+          <div class="pdf-head">
+            <div style="font-size:16px;font-weight:900;">${l.pdfHead}</div>
+            <div style="font-size:10px;color:#475569;">${l.pdfDate}: ${nowStr}</div>
+          </div>
+          <table class="pdf-table">
+            <tr><th>${l.pdfVillage}</th><td>${village}</td><th>${l.pdfTaluka}</th><td>${taluka}</td></tr>
+            <tr><th>${l.pdfDistrict}</th><td colspan="3">${district}</td></tr>
+            <tr><th>${l.pdfGat}</th><td>${gat}</td><th>${l.pdfOwner}</th><td>${owner}</td></tr>
+          </table>
+          <table class="pdf-table">
+            <tr><th>${l.pdfHR}</th><td colspan="3"><strong>${document.getElementById("out-hr").textContent}</strong></td></tr>
+            <tr><th>${l.acre}</th><td>${document.getElementById("out-acre").textContent}</td><th>${l.guntha}</th><td>${document.getElementById("out-guntha").textContent}</td></tr>
+            <tr><th>${l.sqft}</th><td>${document.getElementById("out-sqft").textContent}</td><th>${l.sqm}</th><td>${document.getElementById("out-sqm").textContent}</td></tr>
+            <tr><th>${l.perim}</th><td>${document.getElementById("out-perim").textContent}</td><th>${l.pdfPrice}</th><td>${document.getElementById("cs-out-price").textContent}</td></tr>
+          </table>
+          ${points.length > 0 ? `<div style="font-weight:700;margin-top:6px;">${l.pdfCorners} (${points.length}):</div>
+          <table class="pdf-table"><tr><th>#</th><th>Latitude</th><th>Longitude</th></tr>${ptsRows}</table>` : ""}
+          <div style="font-size:9px;color:#475569;margin-top:8px;">${l.pdfFoot}</div>`;
+      }
+
+      function showAdThenPdf() {
+        const l = I18N[lang];
+        const modal = document.getElementById("ad-modal");
+        const btn = document.getElementById("btn-ad-done");
+        let s = 3;
+        btn.disabled = true; btn.textContent = l.adWait(s);
+        modal.classList.add("show");
+        const iv = setInterval(() => {
+          s--;
+          if (s > 0) btn.textContent = I18N[lang].adWait(s);
+          else { clearInterval(iv); btn.disabled = false; btn.textContent = I18N[lang].adDone; }
+        }, 1000);
+        btn.onclick = () => {
+          clearInterval(iv); modal.classList.remove("show");
+          document.getElementById("pdf-sheet").innerHTML = buildPdfHtml();
+          document.getElementById("pdf-modal").classList.add("show");
+        };
+      }
+
+      function openPdfDirect() {
+        document.getElementById("pdf-sheet").innerHTML = buildPdfHtml();
+        document.getElementById("pdf-modal").classList.add("show");
+      }
+      document.getElementById("btn-open-pdf").addEventListener("click", openPdfDirect);
+      document.getElementById("btn-open-pdf-2").addEventListener("click", openPdfDirect);
+      document.getElementById("btn-close-pdf").addEventListener("click", () => document.getElementById("pdf-modal").classList.remove("show"));
+      document.getElementById("btn-print-pdf").addEventListener("click", () => {
+        try {
+          const root = document.getElementById("print-root");
+          const sheet = document.getElementById("pdf-sheet");
+          if (root && sheet) {
+            root.innerHTML = sheet.innerHTML || buildPdfHtml();
+          }
+          setTimeout(() => { window.print(); }, 150);
+        } catch (e) {
+          showToast(I18N[lang].dlReport);
+        }
+      });
+      document.getElementById("btn-dl-report").addEventListener("click", () => {
+        const mr = (lang === "mr");
+        const l = I18N[lang];
+        try {
+          const village = document.getElementById("in-village").value.trim() || "-";
+          const taluka = document.getElementById("in-taluka").value.trim() || "-";
+          const district = document.getElementById("in-district").value.trim() || "-";
+          const gat = document.getElementById("in-gat").value.trim() || "-";
+          const owner = document.getElementById("in-owner").value.trim() || "-";
+          const hr = document.getElementById("out-hr").textContent || "-";
+          const acre = document.getElementById("out-acre").textContent || "-";
+          const guntha = document.getElementById("out-guntha").textContent || "-";
+          const sqft = document.getElementById("out-sqft").textContent || "-";
+          const sqm = document.getElementById("out-sqm").textContent || "-";
+          const perim = document.getElementById("out-perim").textContent || "-";
+          const price = document.getElementById("cs-out-price").textContent || "₹0";
+          const nowStr = new Date().toLocaleString("en-IN");
+
+          const W = 900;
+          const ptRowsCount = Math.min(points.length, 20);
+          const shapeH = points.length >= 3 ? 210 : 0;
+          const H = 640 + shapeH + (ptRowsCount > 0 ? 48 + ptRowsCount * 30 : 0);
+          const canvas = document.createElement("canvas");
+          canvas.width = W;
+          canvas.height = H;
+          const ctx = canvas.getContext("2d");
+
+          // Background & outer card
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "#15803d";
+          ctx.fillRect(0, 0, W, 108);
+
+          // Header text
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 36px sans-serif";
+          ctx.fillText(l.pdfHead, 36, 56);
+          ctx.font = "19px sans-serif";
+          ctx.fillStyle = "#dcfce7";
+          ctx.fillText(`${l.pdfDate}: ${nowStr}`, 36, 88);
+
+          let y = 136;
+          const drawRow = (label1, val1, label2, val2, bg) => {
+            ctx.fillStyle = bg || "#f8fafc";
+            ctx.fillRect(32, y, W - 64, 48);
+            ctx.strokeStyle = "#cbd5e1";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(32, y, W - 64, 48);
+            ctx.fillStyle = "#475569";
+            ctx.font = "bold 18px sans-serif";
+            ctx.fillText(label1 + ":", 48, y + 30);
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 20px sans-serif";
+            ctx.fillText(String(val1).slice(0, 22), 185, y + 30);
+            if (label2) {
+              ctx.beginPath();
+              ctx.moveTo(W / 2, y);
+              ctx.lineTo(W / 2, y + 48);
+              ctx.stroke();
+              ctx.fillStyle = "#475569";
+              ctx.font = "bold 18px sans-serif";
+              ctx.fillText(label2 + ":", W / 2 + 16, y + 30);
+              ctx.fillStyle = "#0f172a";
+              ctx.font = "bold 20px sans-serif";
+              ctx.fillText(String(val2).slice(0, 22), W / 2 + 150, y + 30);
+            }
+            y += 48;
+          };
+
+          drawRow(l.pdfVillage, village, l.pdfTaluka, taluka, "#ffffff");
+          drawRow(l.pdfDistrict, district, l.pdfGat, gat, "#f8fafc");
+          drawRow(l.pdfOwner, owner, "", "", "#ffffff");
+          y += 18;
+
+          // Highlighted 7/12 Area box
+          ctx.fillStyle = "#dcfce7";
+          ctx.fillRect(32, y, W - 64, 72);
+          ctx.strokeStyle = "#16a34a";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(32, y, W - 64, 72);
+          ctx.fillStyle = "#166534";
+          ctx.font = "bold 20px sans-serif";
+          ctx.fillText(l.pdfHR, 48, y + 44);
+          ctx.fillStyle = "#14532d";
+          ctx.font = "bold 32px sans-serif";
+          ctx.fillText(hr, 280, y + 48);
+          y += 88;
+
+          drawRow(l.guntha, guntha, l.acre, acre, "#f8fafc");
+          drawRow(l.sqft, sqft, l.sqm, sqm, "#ffffff");
+          drawRow(l.perim, perim, l.pdfPrice, price, "#f8fafc");
+
+          // Mini plot shape drawing
+          if (points.length >= 3) {
+            y += 18;
+            ctx.fillStyle = "#f0fdf4";
+            ctx.fillRect(32, y, W - 64, 190);
+            ctx.strokeStyle = "#86efac";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(32, y, W - 64, 190);
+            const lats = points.map((p) => p[0]);
+            const lngs = points.map((p) => p[1]);
+            const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+            const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+            const spanLat = Math.max(maxLat - minLat, 0.00001);
+            const spanLng = Math.max(maxLng - minLng, 0.00001);
+            const pad = 28, boxW = W - 64 - pad * 2, boxH = 190 - pad * 2;
+            const scale = Math.min(boxW / spanLng, boxH / spanLat);
+            const ox = 32 + (W - 64 - spanLng * scale) / 2;
+            const oy = y + (190 - spanLat * scale) / 2;
+            ctx.beginPath();
+            points.forEach((p, idx) => {
+              const px = ox + (p[1] - minLng) * scale;
+              const py = oy + (maxLat - p[0]) * scale;
+              if (idx === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+            if (isClosed) ctx.closePath();
+            ctx.fillStyle = "rgba(22,163,74,0.28)";
+            if (isClosed) ctx.fill();
+            ctx.strokeStyle = "#15803d";
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+            points.forEach((p, idx) => {
+              const px = ox + (p[1] - minLng) * scale;
+              const py = oy + (maxLat - p[0]) * scale;
+              ctx.beginPath();
+              ctx.arc(px, py, 10, 0, Math.PI * 2);
+              ctx.fillStyle = "#f59e0b";
+              ctx.fill();
+              ctx.strokeStyle = "#0f172a";
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+              ctx.fillStyle = "#0f172a";
+              ctx.font = "bold 12px sans-serif";
+              ctx.textAlign = "center";
+              ctx.fillText(String(idx + 1), px, py + 4);
+            });
+            ctx.textAlign = "left";
+            y += 190;
+          }
+
+          // GPS corner coordinates table
+          if (ptRowsCount > 0) {
+            y += 18;
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 20px sans-serif";
+            ctx.fillText(`${l.pdfCorners} (${points.length}):`, 36, y + 20);
+            y += 32;
+            ctx.font = "17px sans-serif";
+            for (let i = 0; i < ptRowsCount; i++) {
+              ctx.fillStyle = i % 2 === 0 ? "#f8fafc" : "#ffffff";
+              ctx.fillRect(32, y, W - 64, 30);
+              ctx.fillStyle = "#334155";
+              ctx.fillText(`${i + 1}.   Lat: ${points[i][0].toFixed(6)}   |   Lng: ${points[i][1].toFixed(6)}`, 48, y + 21);
+              y += 30;
+            }
+          }
+
+          // Footer disclaimer
+          y += 18;
+          ctx.fillStyle = "#fef3c7";
+          ctx.fillRect(32, y, W - 64, 62);
+          ctx.strokeStyle = "#fcd34d";
+          ctx.strokeRect(32, y, W - 64, 62);
+          ctx.fillStyle = "#78350f";
+          ctx.font = "16px sans-serif";
+          ctx.fillText(l.pdfFoot.slice(0, 82), 46, y + 28);
+          if (l.pdfFoot.length > 82) ctx.fillText(l.pdfFoot.slice(82), 46, y + 50);
+
+          const dataUrl = canvas.toDataURL("image/png");
+          const a = document.createElement("a");
+          a.href = dataUrl;
+          a.download = `mojnisathi-${(gat === "-" ? "report" : gat).replace(/[^a-zA-Z0-9_-]/g, "_")}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast(mr ? "रिपोर्ट फोटो (PNG) सेव्ह झाला! ✅" : "Report photo (PNG) saved! ✅");
+        } catch (e) {
+          showToast(mr ? "फोटो सेव्ह करताना त्रुटी आली. 'PDF सेव्ह / प्रिंट' वापरा." : "Could not save photo. Use PDF Save / Print.");
+        }
+      });
+
+      const APP_URL = "https://bandopantmane01-hub.github.io/mojnisathi/";
+
+      function shareTextAnywhere(text, waDirect) {
+        const l = I18N[lang];
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+        if (waDirect) {
+          const waUrl = "https://wa.me/?text=" + encodeURIComponent(text);
+          window.open(waUrl, "_blank", "noopener");
+          showToast(l.toastCopyOk);
+          return;
+        }
+        if (navigator.share) {
+          navigator.share({ title: l.brand, text }).catch(() => {
+            window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+          });
+        } else {
+          window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+          showToast(l.toastCopyOk);
+        }
+      }
+
+      document.getElementById("btn-share-app").addEventListener("click", () => {
+        const l = I18N[lang];
+        shareTextAnywhere(`${l.shareAppMsg}\n${APP_URL}`, false);
+      });
+
+      document.getElementById("btn-share-wa").addEventListener("click", () => {
+        const l = I18N[lang];
+        const text = `${l.pdfHead}\n${l.pdfVillage}: ${document.getElementById("in-village").value || "-"} | ${l.pdfTaluka}: ${document.getElementById("in-taluka").value || "-"} | ${l.pdfDistrict}: ${document.getElementById("in-district").value || "-"}\n${l.pdfGat}: ${document.getElementById("in-gat").value || "-"}\n${l.pdfHR}: ${document.getElementById("out-hr").textContent}\n${l.guntha}: ${document.getElementById("out-guntha").textContent} | ${l.acre}: ${document.getElementById("out-acre").textContent}\n${l.sqft}: ${document.getElementById("out-sqft").textContent} | ${l.perim}: ${document.getElementById("out-perim").textContent}\n${l.pdfPrice}: ${document.getElementById("cs-out-price").textContent}\n(${l.pdfFoot})\n\n${l.brand}: ${APP_URL}`;
+        shareTextAnywhere(text, true);
+      });
+
+      ["in-village", "in-taluka", "in-district", "in-gat", "in-owner", "cs-rate"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", saveState);
+      });
+
+      // --- Multi-farm History & Backup/Restore (no login required, localStorage) ---
+      const HIST_KEY = "mojnisathi_history_v1";
+      let histDelArmedId = null, histDelTimer = null;
+
+      function getHistory() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) { return []; }
+      }
+
+      function setHistory(arr) {
+        try { localStorage.setItem(HIST_KEY, JSON.stringify(arr)); } catch (e) {}
+      }
+
+      function applyHistLang() {
+        const mr = (lang === "mr");
+        setTxt("t-hist-title", mr ? "📚 जुन्या मोजण्या (History)" : "📚 Saved Measurements");
+        setTxt("btn-save-history", mr ? "💾 ही मोजणी कायम सेव्ह करा" : "💾 Save This Measurement");
+        setTxt("btn-backup-export", mr ? "⬇️ बॅकअप सेव्ह" : "⬇️ Export Backup");
+        setTxt("btn-backup-import", mr ? "⬆️ बॅकअप रिस्टोअर" : "⬆️ Restore Backup");
+        setTxt("t-hist-note", mr
+          ? "लॉगिनशिवाय सर्व मोजण्या फोनमध्ये सेव्ह राहतात. ॲप डिलीट करायच्या आधी 'बॅकअप सेव्ह' फाईल Google Drive किंवा व्हॉट्सॲपवर ठेवा."
+          : "All measurements stay saved on your phone without login. Before uninstalling, save a backup file to Google Drive or WhatsApp.");
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const listEl = document.getElementById("hist-list");
+        const countEl = document.getElementById("hist-count");
+        if (!listEl) return;
+        const mr = (lang === "mr");
+        const items = getHistory();
+        if (countEl) countEl.textContent = String(items.length);
+        listEl.innerHTML = "";
+        if (items.length === 0) {
+          const emp = document.createElement("div");
+          emp.className = "hist-empty";
+          emp.textContent = mr
+            ? "अजून कोणतीही मोजणी सेव्ह केलेली नाही. मोजणी झाल्यावर वरील 'ही मोजणी कायम सेव्ह करा' दाबा."
+            : "No saved measurements yet. Tap 'Save This Measurement' above after measuring.";
+          listEl.appendChild(emp);
+          return;
+        }
+        items.forEach((it) => {
+          const row = document.createElement("div");
+          row.className = "hist-item";
+
+          const info = document.createElement("div");
+          info.className = "hist-info";
+
+          const name = document.createElement("div");
+          name.className = "hist-name";
+          const titleParts = [];
+          if (it.owner) titleParts.push(it.owner);
+          if (it.gat) titleParts.push((mr ? "गट " : "Gat ") + it.gat);
+          if (titleParts.length === 0) titleParts.push(it.village || (mr ? "मोजणी" : "Survey"));
+          name.textContent = titleParts.join(" • ");
+
+          const meta = document.createElement("div");
+          meta.className = "hist-meta";
+          const loc = [it.village, it.taluka].filter(Boolean).join(", ");
+          const gunthaTxt = (typeof it.guntha === "string" && it.guntha) ? it.guntha : "0.00";
+          const ptsLen = Array.isArray(it.points) ? it.points.length : 0;
+          meta.textContent = `${gunthaTxt} ${mr ? "गुंठे" : "G"} • ${ptsLen} ${mr ? "पॉईंट्स" : "pts"}${loc ? " • " + loc : ""} • ${it.date || ""}`;
+
+          info.appendChild(name);
+          info.appendChild(meta);
+
+          const actions = document.createElement("div");
+          actions.className = "hist-actions";
+
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.className = "btn blue";
+          openBtn.style.cssText = "padding:5px 9px;font-size:11px;";
+          openBtn.textContent = mr ? "📂 उघडा" : "📂 Open";
+          openBtn.addEventListener("click", () => {
+            if (!Array.isArray(it.points) || it.points.length === 0) return;
+            points = it.points.map((p) => [p[0], p[1]]);
+            isClosed = (typeof it.isClosed === "boolean") ? it.isClosed : (points.length >= 3);
+            nearStartAnnounced = false;
+            document.getElementById("in-village").value = it.village || "";
+            document.getElementById("in-taluka").value = it.taluka || "";
+            document.getElementById("in-district").value = it.district || "";
+            document.getElementById("in-gat").value = it.gat || "";
+            document.getElementById("in-owner").value = it.owner || "";
+            if (it.csRate && document.getElementById("cs-rate")) document.getElementById("cs-rate").value = it.csRate;
+            renderMapShapes();
+            if (map) {
+              if (points.length >= 2) map.fitBounds(points, { padding: [36, 36] });
+              else map.setView(points[0], 18);
+            }
+            saveState();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            showToast(mr ? "जुन्या मोजणीचा डेटा उघडला!" : "Saved measurement loaded!");
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn danger";
+          delBtn.style.cssText = "padding:5px 8px;font-size:11px;";
+          delBtn.textContent = (histDelArmedId === it.id) ? (mr ? "नक्की?" : "Sure?") : "✕";
+          delBtn.addEventListener("click", () => {
+            if (histDelArmedId !== it.id) {
+              histDelArmedId = it.id;
+              renderHistory();
+              clearTimeout(histDelTimer);
+              histDelTimer = setTimeout(() => { histDelArmedId = null; renderHistory(); }, 4000);
+              return;
+            }
+            clearTimeout(histDelTimer);
+            histDelArmedId = null;
+            setHistory(getHistory().filter((x) => x.id !== it.id));
+            renderHistory();
+            showToast(mr ? "मोजणी यादीतून काढली" : "Measurement deleted");
+          });
+
+          actions.appendChild(openBtn);
+          actions.appendChild(delBtn);
+          row.appendChild(info);
+          row.appendChild(actions);
+          listEl.appendChild(row);
+        });
+      }
+
+      document.getElementById("btn-save-history").addEventListener("click", () => {
+        const mr = (lang === "mr");
+        if (!Array.isArray(points) || points.length === 0) {
+          showToast(mr ? "सेव्ह करण्यासाठी आधी नकाशावर पॉईंट्स घ्या." : "Add points on the map before saving.");
+          return;
+        }
+        const now = new Date();
+        const dateStr = now.toLocaleDateString(mr ? "mr-IN" : "en-IN", { day: "2-digit", month: "short", year: "numeric" });
+        const item = {
+          id: "ms_" + Date.now(),
+          date: dateStr,
+          points: points.map((p) => [p[0], p[1]]),
+          isClosed: !!isClosed,
+          village: (document.getElementById("in-village") || {}).value || "",
+          taluka: (document.getElementById("in-taluka") || {}).value || "",
+          district: (document.getElementById("in-district") || {}).value || "",
+          gat: (document.getElementById("in-gat") || {}).value || "",
+          owner: (document.getElementById("in-owner") || {}).value || "",
+          csRate: (document.getElementById("cs-rate") || {}).value || "",
+          guntha: (document.getElementById("out-guntha") || {}).textContent || "0.00"
+        };
+        const list = getHistory();
+        list.unshift(item);
+        setHistory(list);
+        renderHistory();
+        showToast(mr ? "मोजणी कायम सेव्ह झाली! ✅" : "Measurement saved to history! ✅");
+      });
+
+      document.getElementById("btn-backup-export").addEventListener("click", () => {
+        const mr = (lang === "mr");
+        const list = getHistory();
+        if (list.length === 0) {
+          showToast(mr ? "बॅकअप घेण्यासाठी आधी किमान १ मोजणी सेव्ह करा." : "Save at least 1 measurement first.");
+          return;
+        }
+        try {
+          const payload = JSON.stringify({ app: "MojniSathi", version: 1, exportedAt: new Date().toISOString(), items: list }, null, 2);
+          const blob = new Blob([payload], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `mojnisathi-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(mr ? "बॅकअप फाईल डाउनलोड झाली!" : "Backup file downloaded!");
+        } catch (e) {
+          showToast(mr ? "बॅकअप तयार करताना त्रुटी आली." : "Could not create backup.");
+        }
+      });
+
+      document.getElementById("btn-backup-import").addEventListener("click", () => {
+        document.getElementById("input-backup-file").click();
+      });
+
+      document.getElementById("input-backup-file").addEventListener("change", (ev) => {
+        const mr = (lang === "mr");
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "{}"));
+            const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.items) ? parsed.items : []);
+            if (incoming.length === 0) throw new Error("empty");
+            const existing = getHistory();
+            const seen = new Set(existing.map((x) => x.id));
+            let added = 0;
+            incoming.forEach((x) => {
+              if (x && Array.isArray(x.points) && x.points.length > 0 && !seen.has(x.id)) {
+                existing.push(x);
+                seen.add(x.id);
+                added++;
+              }
+            });
+            setHistory(existing);
+            renderHistory();
+            showToast(mr ? `${added} मोजण्या रिस्टोअर झाल्या! ✅` : `${added} measurements restored! ✅`);
+          } catch (e) {
+            showToast(mr ? "चुकीची बॅकअप फाईल निवडली." : "Invalid backup file.");
+          }
+          ev.target.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("btn-lang").addEventListener("click", () => {
+        setTimeout(applyHistLang, 0);
+      });
+
+      window.addEventListener("load", () => {
+        initMap();
+        applyLang();
+        applyHistLang();
+      });
+    })();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  </script>
+  <div id="print-root" aria-hidden="true"></div>
+</body>
+</html>
